@@ -215,7 +215,7 @@ tr:hover td{background:#7b8fff0b}
 <body>
 <div class="layout">
 <aside class="side"><div class="brand"><div class="logo">L</div><div><b>LIBRA</b><small>Library catalogue</small></div></div>
-<div><div class="nav-label">PAGES</div><nav class="nav page-nav"><button class="active" type="button" data-page="dashboard">⌂ Dashboard</button><button type="button" data-page="catalogue">▦ Catalogue</button><button type="button" data-page="borrowing">↗ Borrowing & returns</button><button type="button" data-page="classification">✦ Classification</button><button type="button" data-page="reports">▤ Reports & analytics</button></nav></div><div><div class="nav-label">CATALOGUE FILTERS</div><nav class="nav"><button class="active" data-filter="all">▦ All books</button><button data-filter="Available">✓ Available</button><button data-filter="Borrowed">↗ Borrowed</button><button data-filter="Reserved">◷ Reserved</button></nav></div>
+<div><div class="nav-label">PAGES</div><nav class="nav page-nav"><button class="active" type="button" data-page="dashboard">⌂ Dashboard</button><button type="button" data-page="catalogue">▦ Catalogue</button><button type="button" data-page="borrowing">↗ Borrowing & returns</button><button type="button" data-page="classification">✦ Classification</button><button type="button" data-page="reports">▤ Reports & analytics</button><button type="button" data-page="members">♙ Members management</button></nav></div><div><div class="nav-label">CATALOGUE FILTERS</div><nav class="nav"><button class="active" data-filter="all">▦ All books</button><button data-filter="Available">✓ Available</button><button data-filter="Borrowed">↗ Borrowed</button><button data-filter="Reserved">◷ Reserved</button></nav></div>
 <div><div class="nav-label">TOOLS</div><nav class="nav"><button id="classifyBtn">✦ Classification helper</button><button id="exportBtn">⇩ Export CSV</button><button id="authBtn">♙ Staff sign in</button></nav></div>
 <div class="sidefoot"><b>📚 Keep knowledge moving</b><span id="authStatus">Public catalogue · Cloud database</span><div class="statusline"><span class="dot"></span><span id="dbStatus">Connecting to database…</span></div></div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow">LIBRARY MANAGEMENT</div><h1>Library catalogue</h1><div class="sub">Discover, classify and manage your library collection.</div></div><div class="top-actions"><button class="btn light" id="refreshBtn">↻ Refresh</button><button class="btn light" id="manageLoansBtn" hidden>↗ Borrowing & returns</button><button class="btn primary" id="addBtn" hidden>＋ Add book</button><button class="btn light" id="signoutBtn" hidden>Sign out</button></div></header>
@@ -251,6 +251,31 @@ tr:hover td{background:#7b8fff0b}
 <p class="loan-note">LIBRA records the borrower's name and optional library reference only. Avoid entering sensitive personal details in notes.</p>
 <h3 class="loan-section-title">Loan register</h3><div class="loan-tools"><input id="loanSearch" type="search" placeholder="Search borrower, book or library ID…" aria-label="Search loan records"><select id="loanStatusFilter" aria-label="Filter loan status"><option value="all">All records</option><option value="active">Active loans</option><option value="overdue">Overdue loans</option><option value="due-soon">Due within 3 days</option><option value="returned">Returned loans</option></select><button class="btn light" type="button" id="exportLoansBtn">⇩ Export loan CSV</button></div><div class="loan-table-wrap"><table class="loan-list"><thead><tr><th>Book</th><th>Borrower</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody id="loanRows"><tr><td colspan="6">Open this panel to load loan records.</td></tr></tbody></table></div>
 <div class="modalactions"><button class="btn light" type="button" id="refreshLoansBtn">↻ Refresh loans</button><button class="btn light" type="button" id="closeLoanManagerBottom">← Dashboard</button></div></div></section></div>
+<section class="app-page" id="page-members" hidden>
+<section class="panel" style="margin-bottom:16px">
+ <div class="panelhead"><div><h2 id="memberFormTitle">Register a library member</h2><div class="sub">Private staff workspace · member records are not visible to public visitors</div></div><button type="button" class="btn light" id="resetMemberForm">＋ New member</button></div>
+ <form id="memberForm" class="content formgrid">
+  <input type="hidden" id="memberRecordId">
+  <div class="field"><label for="memberNumber">Membership number *</label><input id="memberNumber" required maxlength="40" placeholder="LIB-2026-0001"></div>
+  <div class="field"><label for="memberFullName">Full name *</label><input id="memberFullName" required minlength="2" maxlength="160" autocomplete="name" placeholder="Member's full name"></div>
+  <div class="field"><label for="memberEmail">Email (optional)</label><input id="memberEmail" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com"></div>
+  <div class="field"><label for="memberPhone">Phone (optional)</label><input id="memberPhone" type="tel" maxlength="30" autocomplete="tel" placeholder="Phone number"></div>
+  <div class="field"><label for="memberDepartment">Department / institution (optional)</label><input id="memberDepartment" maxlength="120" placeholder="Department or organisation"></div>
+  <div class="field"><label for="memberStatus">Membership status</label><select id="memberStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+  <div class="field"><label for="memberJoined">Date joined *</label><input id="memberJoined" type="date" required></div>
+  <div class="field"><label for="memberExpires">Membership expiry (optional)</label><input id="memberExpires" type="date"></div>
+  <div class="field full"><label for="memberNotes">Staff notes (optional)</label><textarea id="memberNotes" rows="2" maxlength="500" placeholder="Only information needed for library administration"></textarea></div>
+  <div class="modalactions full"><button class="btn primary" type="submit" id="saveMemberBtn">Save member</button><button class="btn light" type="button" id="cancelMemberEdit">Clear form</button></div>
+ </form>
+</section>
+<section class="panel">
+ <div class="panelhead"><div><h2>Membership register</h2><div class="sub">Search and maintain registered library members.</div></div><button type="button" class="btn light" id="refreshMembersBtn">↻ Refresh</button></div>
+ <div class="loan-tools"><input id="memberSearch" type="search" placeholder="Search name, membership number, department…" aria-label="Search members"><select id="memberStatusFilter" aria-label="Filter members"><option value="all">All members</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="expired">Expired</option></select></div>
+ <div class="loan-table-wrap"><table class="loan-list"><thead><tr><th>Member</th><th>Membership number</th><th>Department</th><th>Contact</th><th>Joined</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead><tbody id="memberRows"><tr><td colspan="8">Open this page to load member records.</td></tr></tbody></table></div>
+ <div class="foot"><span>Private membership records</span><span id="memberCount">0 members</span></div>
+</section>
+<p class="loan-note">Collect only information your library genuinely needs. Member records are protected by database access rules and are not linked to public catalogue pages.</p>
+</section>
 <div class="toast" id="toast"></div>
 <script>
 const SUPABASE_URL='https://jsoofyychdiocvnhuqdv.supabase.co';
@@ -432,14 +457,81 @@ function renderReports(){
  $('reportHealth').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px"><div class="mutedbox"><b>'+noCall+'</b><br>Records missing call numbers</div><div class="mutedbox"><b>'+noIsbn+'</b><br>Records missing ISBN</div><div class="mutedbox"><b>'+noCategory+'</b><br>Records missing categories</div><div class="mutedbox"><b>'+overdue.length+'</b><br>Overdue active loans</div></div>';
 }
 async function loadReports(){$('reportCirculation').innerHTML='<p class="sub">Loading circulation data…</p>';await loadLoans();renderReports();}
+let memberRows=[];
+function memberToday(){return localDateString(new Date())}
+function makeMemberNumber(){return 'LIB-'+new Date().getFullYear()+'-'+Math.random().toString(36).slice(2,8).toUpperCase()}
+function resetMemberForm(){
+ $('memberForm').reset();$('memberRecordId').value='';$('memberFormTitle').textContent='Register a library member';$('saveMemberBtn').textContent='Save member';
+ $('memberNumber').value=makeMemberNumber();$('memberJoined').value=memberToday();$('memberExpires').min=memberToday();
+}
+function memberStatusLabel(member){
+ if(member.status==='inactive')return 'Inactive';
+ if(member.expires_on&&member.expires_on<memberToday())return 'Expired';
+ return 'Active';
+}
+async function loadMembers(){
+ if(!canEdit()){toast('Sign in with an approved staff account to view members.');return}
+ $('memberRows').innerHTML='<tr><td colspan="8">Loading member records…</td></tr>';
+ const {data,error}=await db.from('catalog_members').select('id,member_number,full_name,email,phone,department,status,joined_on,expires_on,notes,created_at').order('created_at',{ascending:false}).limit(1000);
+ if(error){$('memberRows').innerHTML='<tr><td colspan="8">Could not load members: '+escapeHTML(error.message)+'</td></tr>';toast('Could not load member records.');return}
+ memberRows=data||[];renderMembers();
+}
+function renderMembers(){
+ const q=($('memberSearch')?.value||'').trim().toLowerCase(),filter=$('memberStatusFilter')?.value||'all';
+ const filtered=memberRows.filter(m=>{
+  const status=memberStatusLabel(m),hay=[m.member_number,m.full_name,m.department,m.email,m.phone].join(' ').toLowerCase();
+  return (filter==='all'||(filter==='active'&&status==='Active')||(filter==='inactive'&&status==='Inactive')||(filter==='expired'&&status==='Expired'))&&(!q||hay.includes(q));
+ });
+ $('memberCount').textContent=filtered.length+' of '+memberRows.length+' member(s)';
+ $('memberRows').innerHTML=filtered.map(m=>{
+  const status=memberStatusLabel(m);
+  const contact=[m.email,m.phone].filter(Boolean).map(escapeHTML).join('<br>')||'—';
+  return '<tr><td><b>'+escapeHTML(m.full_name)+'</b></td><td>'+escapeHTML(m.member_number)+'</td><td>'+escapeHTML(m.department||'—')+'</td><td>'+contact+'</td><td>'+escapeHTML(m.joined_on||'—')+'</td><td>'+escapeHTML(m.expires_on||'—')+'</td><td>'+escapeHTML(status)+'</td><td class="loan-actions"><button type="button" class="btn light" data-edit-member="'+escapeHTML(m.id)+'">Edit</button> <button type="button" class="btn light" data-toggle-member="'+escapeHTML(m.id)+'">'+(m.status==='active'?'Deactivate':'Activate')+'</button></td></tr>';
+ }).join('')||'<tr><td colspan="8">'+(memberRows.length?'No members match your search.':'No members registered yet. Use the form above to add the first member.')+'</td></tr>';
+}
+function editMember(id){
+ if(!canEdit())return;
+ const m=memberRows.find(x=>x.id===id);if(!m)return;
+ $('memberRecordId').value=m.id;$('memberNumber').value=m.member_number;$('memberFullName').value=m.full_name;$('memberEmail').value=m.email||'';
+ $('memberPhone').value=m.phone||'';$('memberDepartment').value=m.department||'';$('memberStatus').value=m.status;
+ $('memberJoined').value=m.joined_on;$('memberExpires').value=m.expires_on||'';$('memberNotes').value=m.notes||'';
+ $('memberFormTitle').textContent='Update member record';$('saveMemberBtn').textContent='Save changes';
+ $('memberForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('memberForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!canEdit()||!user){toast('Approved staff sign-in is required.');return}
+ const id=$('memberRecordId').value,memberNumber=$('memberNumber').value.trim(),fullName=$('memberFullName').value.trim();
+ const joined=$('memberJoined').value,expires=$('memberExpires').value||null;
+ if(!memberNumber||fullName.length<2||!joined||(expires&&expires<joined)){toast('Check the membership number, full name and dates. Expiry cannot be before the join date.');return}
+ const payload={member_number:memberNumber,full_name:fullName,email:$('memberEmail').value.trim()||null,phone:$('memberPhone').value.trim()||null,department:$('memberDepartment').value.trim()||null,status:$('memberStatus').value,joined_on:joined,expires_on:expires,notes:$('memberNotes').value.trim()||null,updated_at:new Date().toISOString()};
+ $('saveMemberBtn').disabled=true;$('saveMemberBtn').textContent='Saving…';
+ const result=id?await db.from('catalog_members').update(payload).eq('id',id).select('id').maybeSingle():await db.from('catalog_members').insert({...payload,created_by:user.id}).select('id').maybeSingle();
+ $('saveMemberBtn').disabled=false;$('saveMemberBtn').textContent=id?'Save changes':'Save member';
+ if(result.error){toast('Member record was not saved: '+result.error.message);return}
+ if(id&&!result.data){toast('No record was updated. Refresh and try again.');return}
+ toast(id?'Member record updated.':'New member registered.');resetMemberForm();await loadMembers();
+});
+$('memberRows').addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-edit-member]');if(edit){editMember(edit.getAttribute('data-edit-member'));return}
+ const toggle=e.target.closest('[data-toggle-member]');if(!toggle)return;
+ if(!canEdit())return;
+ const m=memberRows.find(x=>x.id===toggle.getAttribute('data-toggle-member'));if(!m)return;
+ const next=m.status==='active'?'inactive':'active';
+ if(!confirm((next==='inactive'?'Deactivate':'Activate')+' '+m.full_name+'?'))return;
+ const {error}=await db.from('catalog_members').update({status:next,updated_at:new Date().toISOString()}).eq('id',m.id);
+ if(error){toast('Membership status could not be changed: '+error.message);return}
+ toast('Membership status updated.');await loadMembers();
+});
+$('memberSearch').addEventListener('input',renderMembers);$('memberStatusFilter').addEventListener('change',renderMembers);
+$('refreshMembersBtn').onclick=loadMembers;$('resetMemberForm').onclick=resetMemberForm;$('cancelMemberEdit').onclick=resetMemberForm;
 function showPage(page){
- const pages=['dashboard','catalogue','borrowing','classification','reports'];if(!pages.includes(page))page='dashboard';
+ const pages=['dashboard','catalogue','borrowing','classification','reports','members'];if(!pages.includes(page))page='dashboard';
  pages.forEach(name=>{const el=$('page-'+name);if(el)el.hidden=name!==page});
  document.querySelectorAll('.page-nav [data-page]').forEach(btn=>btn.classList.toggle('active',btn.dataset.page===page));
- const titles={dashboard:['LIBRARY OVERVIEW','LIBRA dashboard','Your library at a glance.'],catalogue:['COLLECTION MANAGEMENT','Book catalogue','Search, browse and manage library records.'],borrowing:['CIRCULATION DESK','Borrowing & returns','Manage active loans, due dates and returns.'],classification:['KNOWLEDGE ORGANISATION','Classification centre','Explore classification systems and the LIBRA-FACET framework.'],reports:['LIBRARY INSIGHTS','Reports & analytics','Understand your collection, availability and circulation.']};
- const t=titles[page];document.querySelector('.top .eyebrow').textContent=t[0];document.querySelector('.top h1').textContent=t[1];document.querySelector('.top .sub').textContent=t[2];if(page==='borrowing'&&canEdit())loadLoans();if(page==='reports'){if(!canEdit()){toast('Sign in with an approved staff account to view reports.');showPage('dashboard');return}loadReports()}window.scrollTo({top:0,behavior:'smooth'});
+ const titles={dashboard:['LIBRARY OVERVIEW','LIBRA dashboard','Your library at a glance.'],catalogue:['COLLECTION MANAGEMENT','Book catalogue','Search, browse and manage library records.'],borrowing:['CIRCULATION DESK','Borrowing & returns','Manage active loans, due dates and returns.'],classification:['KNOWLEDGE ORGANISATION','Classification centre','Explore classification systems and the LIBRA-FACET framework.'],reports:['LIBRARY INSIGHTS','Reports & analytics','Understand your collection, availability and circulation.'],members:['MEMBERSHIP DESK','Members management','Register members and maintain private membership records.']};
+ const t=titles[page];document.querySelector('.top .eyebrow').textContent=t[0];document.querySelector('.top h1').textContent=t[1];document.querySelector('.top .sub').textContent=t[2];if(page==='borrowing'&&canEdit())loadLoans();if(page==='reports'){if(!canEdit()){toast('Sign in with an approved staff account to view reports.');showPage('dashboard');return}loadReports()}if(page==='members'){if(!canEdit()){toast('Sign in with an approved staff account to manage members.');showPage('dashboard');return}resetMemberForm();loadMembers()}window.scrollTo({top:0,behavior:'smooth'});
 }
-document.querySelectorAll('.page-nav [data-page]').forEach(btn=>btn.addEventListener('click',()=>{if(['borrowing','reports'].includes(btn.dataset.page)&&!canEdit()){toast('Sign in with an approved staff account to open this section.');return}showPage(btn.dataset.page)}));
+document.querySelectorAll('.page-nav [data-page]').forEach(btn=>btn.addEventListener('click',()=>{if(['borrowing','reports','members'].includes(btn.dataset.page)&&!canEdit()){toast('Sign in with an approved staff account to open this section.');return}showPage(btn.dataset.page)}));
 async function openLoanManager(){
  if(!canEdit()){toast('Sign in with an approved staff account to manage loans.');return}
  const due=new Date();due.setDate(due.getDate()+14);$('loanDueDate').min=localDateString(new Date());$('loanDueDate').value=localDateString(due);showPage('borrowing');await loadLoans();
