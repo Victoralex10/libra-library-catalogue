@@ -362,11 +362,11 @@ function exportLoanRegister(){
   return statusMatch&&(!query||searchText.includes(query));
  });
  if(!selected.length){toast('There are no loan records matching the current filters.');return}
- const safe=value=>{let s=String(value??'');if(/^[=+@\\-\\t\\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+ const safe=value=>{let s=String(value??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
  const header=['Book title','Call number','Borrower name','Library reference','Borrowed date','Due date','Returned date','Status'];
  const rows=selected.map(x=>{const returned=!!x.returned_at,overdue=!returned&&x.due_date<today;return [loanBookTitle(x),x.catalog_books?.call_number,x.borrower_name,x.borrower_reference,x.borrowed_at?new Date(x.borrowed_at).toLocaleDateString():'',x.due_date,x.returned_at?new Date(x.returned_at).toLocaleDateString():'',returned?'Returned':overdue?'Overdue':'Active']});
- const csv=[header,...rows].map(row=>row.map(safe).join(',')).join('\\r\\n');
- const url=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+ const csv=[header,...rows].map(row=>row.map(safe).join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
  a.href=url;a.download='libra-loan-register-'+today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  toast('Exported '+selected.length+' loan record(s). Keep this staff-only file secure.');
 }
