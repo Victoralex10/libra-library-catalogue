@@ -346,10 +346,21 @@ function renderLoans(){
  const rows=filtered.map(x=>{
   const isReturned=!!x.returned_at,isOverdue=!isReturned&&x.due_date<today;
   const status=isReturned?'<span class="loan-returned">Returned</span>':isOverdue?'<span class="loan-overdue">Overdue</span>':'Active';
-  const action=isReturned?'—':'<div class="loan-actions"><button type="button" class="btn light" data-return-loan="'+escapeHTML(x.id)+'">Mark returned</button></div>';
+  const action='<div class="loan-actions"><button type="button" class="btn light" data-print-loan="'+escapeHTML(x.id)+'">Print receipt</button> '+(isReturned?'':'<button type="button" class="btn light" data-return-loan="'+escapeHTML(x.id)+'">Mark returned</button>')+'</div>';
   return '<tr><td><b>'+escapeHTML(loanBookTitle(x))+'</b><br><small>'+escapeHTML(x.catalog_books?.call_number||'')+'</small></td><td>'+escapeHTML(x.borrower_name)+(x.borrower_reference?'<br><small>'+escapeHTML(x.borrower_reference)+'</small>':'')+'</td><td>'+escapeHTML(new Date(x.borrowed_at).toLocaleDateString())+'</td><td class="'+(isOverdue?'loan-overdue':'')+'">'+escapeHTML(x.due_date)+'</td><td>'+status+'</td><td>'+action+'</td></tr>'
  }).join('');
  $('loanRows').innerHTML=rows||'<tr><td colspan="6">'+(loanRows.length?'No loans match your search or filter.':'No loan records yet. Record the first borrowing above.')+'</td></tr>';
+}
+
+function printLoanReceipt(id){
+ if(!canEdit()){toast('Staff permission is required to print loan receipts.');return}
+ const loan=loanRows.find(x=>x.id===id);if(!loan){toast('Loan record not found. Refresh the register and try again.');return}
+ const popup=window.open('','_blank','width=760,height=720');if(!popup){toast('Allow pop-ups for LIBRA to print a receipt.');return}
+ const date=value=>value?new Date(value).toLocaleDateString():'—';
+ const esc=escapeHTML;
+ const status=loan.returned_at?'Returned':loan.due_date<localDateString(new Date())?'Overdue':'Active';
+ const receipt='<!doctype html><html><head><meta charset="utf-8"><title>LIBRA Loan Receipt</title><style>body{font:15px Arial,sans-serif;color:#172033;margin:40px;line-height:1.5}.brand{font-size:25px;font-weight:800;letter-spacing:2px;color:#3545a5}.muted{color:#667085}.rule{border:0;border-top:1px solid #d0d5dd;margin:22px 0}h1{font-size:21px;margin:28px 0 8px}.row{display:flex;justify-content:space-between;gap:20px;padding:11px 0;border-bottom:1px solid #eaecf0}.row span{color:#667085}.footer{margin-top:35px;font-size:12px;color:#667085}.status{font-weight:700}.actions{margin-top:28px}@media print{body{margin:15mm}.actions{display:none}}</style></head><body><div class="brand">LIBRA</div><div class="muted">Library Catalogue · Borrowing record</div><hr class="rule"><h1>Book Loan Receipt</h1><div class="muted">Receipt reference: '+esc(loan.id)+'</div><div class="row"><span>Borrower</span><b>'+esc(loan.borrower_name)+'</b></div><div class="row"><span>Library reference</span><b>'+esc(loan.borrower_reference||'—')+'</b></div><div class="row"><span>Book title</span><b>'+esc(loanBookTitle(loan))+'</b></div><div class="row"><span>Call number</span><b>'+esc(loan.catalog_books?.call_number||'—')+'</b></div><div class="row"><span>Date borrowed</span><b>'+esc(date(loan.borrowed_at))+'</b></div><div class="row"><span>Due date</span><b>'+esc(date(loan.due_date))+'</b></div><div class="row"><span>Date returned</span><b>'+esc(date(loan.returned_at))+'</b></div><div class="row"><span>Loan status</span><b class="status">'+esc(status)+'</b></div><div class="footer">Please keep this receipt for your records. Return the book by the due date. This document contains private borrower information.</div><div class="actions"><button onclick="window.print()">Print receipt</button> <button onclick="window.close()">Close</button></div><script>window.onload=()=>window.print()<\/script></body></html>';
+ popup.document.open();popup.document.write(receipt);popup.document.close();
 }
 
 function exportLoanRegister(){
@@ -394,6 +405,7 @@ $('loanForm').onsubmit=async e=>{
  $('loanForm').reset();const next=new Date();next.setDate(next.getDate()+14);$('loanDueDate').value=localDateString(next);toast('Borrowing recorded.');await loadLoans();await loadBooks();
 };
 $('loanRows').addEventListener('click',async e=>{
+ const printBtn=e.target.closest('[data-print-loan]');if(printBtn){printLoanReceipt(printBtn.getAttribute('data-print-loan'));return}
  const btn=e.target.closest('[data-return-loan]');if(!btn)return;
  if(!canEdit()||!user)return;
  const id=btn.getAttribute('data-return-loan');if(!confirm('Mark this book as returned?'))return;
