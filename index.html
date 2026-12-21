@@ -241,7 +241,7 @@ tr:hover td{background:#7b8fff0b}
 <div class="field full"><label for="loanNotes">Staff notes (optional)</label><input id="loanNotes" maxlength="1000" placeholder="Condition or other relevant note"></div>
 <div class="modalactions full"><button class="btn primary" type="submit" id="createLoanBtn">Record borrowing</button></div></form>
 <p class="loan-note">LIBRA records the borrower's name and optional library reference only. Avoid entering sensitive personal details in notes.</p>
-<h3 class="loan-section-title">Loan register</h3><div class="loan-tools"><input id="loanSearch" type="search" placeholder="Search borrower, book or library ID…" aria-label="Search loan records"><select id="loanStatusFilter" aria-label="Filter loan status"><option value="all">All records</option><option value="active">Active loans</option><option value="overdue">Overdue loans</option><option value="returned">Returned loans</option></select></div><div class="loan-table-wrap"><table class="loan-list"><thead><tr><th>Book</th><th>Borrower</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody id="loanRows"><tr><td colspan="6">Open this panel to load loan records.</td></tr></tbody></table></div>
+<h3 class="loan-section-title">Loan register</h3><div class="loan-tools"><input id="loanSearch" type="search" placeholder="Search borrower, book or library ID…" aria-label="Search loan records"><select id="loanStatusFilter" aria-label="Filter loan status"><option value="all">All records</option><option value="active">Active loans</option><option value="overdue">Overdue loans</option><option value="returned">Returned loans</option></select><button class="btn light" type="button" id="exportLoansBtn">⇩ Export loan CSV</button></div><div class="loan-table-wrap"><table class="loan-list"><thead><tr><th>Book</th><th>Borrower</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody id="loanRows"><tr><td colspan="6">Open this panel to load loan records.</td></tr></tbody></table></div>
 <div class="modalactions"><button class="btn light" type="button" id="refreshLoansBtn">↻ Refresh loans</button><button class="btn light" type="button" id="closeLoanManagerBottom">Close</button></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -351,6 +351,25 @@ function renderLoans(){
  }).join('');
  $('loanRows').innerHTML=rows||'<tr><td colspan="6">'+(loanRows.length?'No loans match your search or filter.':'No loan records yet. Record the first borrowing above.')+'</td></tr>';
 }
+
+function exportLoanRegister(){
+ if(!canEdit()){toast('Staff permission is required to export loan records.');return}
+ const today=localDateString(new Date()),query=($('loanSearch').value||'').trim().toLowerCase(),filter=$('loanStatusFilter').value||'all';
+ const selected=loanRows.filter(x=>{
+  const returned=!!x.returned_at,overdue=!returned&&x.due_date<today;
+  const statusMatch=filter==='all'||(filter==='returned'&&returned)||(filter==='overdue'&&overdue)||(filter==='active'&&!returned);
+  const searchText=[loanBookTitle(x),x.borrower_name,x.borrower_reference,x.catalog_books?.call_number].join(' ').toLowerCase();
+  return statusMatch&&(!query||searchText.includes(query));
+ });
+ if(!selected.length){toast('There are no loan records matching the current filters.');return}
+ const safe=value=>{let s=String(value??'');if(/^[=+@\\-\\t\\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+ const header=['Book title','Call number','Borrower name','Library reference','Borrowed date','Due date','Returned date','Status'];
+ const rows=selected.map(x=>{const returned=!!x.returned_at,overdue=!returned&&x.due_date<today;return [loanBookTitle(x),x.catalog_books?.call_number,x.borrower_name,x.borrower_reference,x.borrowed_at?new Date(x.borrowed_at).toLocaleDateString():'',x.due_date,x.returned_at?new Date(x.returned_at).toLocaleDateString():'',returned?'Returned':overdue?'Overdue':'Active']});
+ const csv=[header,...rows].map(row=>row.map(safe).join(',')).join('\\r\\n');
+ const url=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+ a.href=url;a.download='libra-loan-register-'+today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ toast('Exported '+selected.length+' loan record(s). Keep this staff-only file secure.');
+}
 async function openLoanManager(){
  if(!canEdit()){toast('Sign in with an approved staff account to manage loans.');return}
  const due=new Date();due.setDate(due.getDate()+14);$('loanDueDate').min=localDateString(new Date());$('loanDueDate').value=localDateString(due);
@@ -360,6 +379,8 @@ function closeLoanManager(){$('loanManagerModal').classList.remove('open')}
 $('manageLoansBtn').onclick=openLoanManager;$('closeLoanManager').onclick=$('closeLoanManagerBottom').onclick=closeLoanManager;
 $('refreshLoansBtn').onclick=loadLoans;
 $('loanSearch').addEventListener('input',renderLoans);$('loanStatusFilter').addEventListener('change',renderLoans);
+$('exportLoansBtn').onclick=exportLoanRegister;
+
 $('loanManagerModal').addEventListener('click',e=>{if(e.target===$('loanManagerModal'))closeLoanManager()});
 $('loanForm').onsubmit=async e=>{
  e.preventDefault();if(!canEdit()||!user){toast('Approved staff sign-in is required.');return}
