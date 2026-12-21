@@ -349,10 +349,25 @@ function renderLoans(){
   const isReturned=!!x.returned_at,isOverdue=!isReturned&&x.due_date<today,daysUntil=loanDaysUntilDue(x,today);
   const dueLabel=isOverdue?Math.abs(daysUntil)+' day(s) overdue':!isReturned&&daysUntil===0?'Due today':!isReturned&&daysUntil>0&&daysUntil<=3?'Due in '+daysUntil+' day(s)':'';
   const status=isReturned?'<span class="loan-returned">Returned</span>':isOverdue?'<span class="loan-overdue">Overdue</span>':daysUntil>=0&&daysUntil<=3?'<span style="color:#b54708;font-weight:700">Due soon</span>':'Active';
-  const action='<div class="loan-actions"><button type="button" class="btn light" data-print-loan="'+escapeHTML(x.id)+'">Print receipt</button> '+(isReturned?'':'<button type="button" class="btn light" data-copy-reminder="'+escapeHTML(x.id)+'">Copy reminder</button> <button type="button" class="btn light" data-return-loan="'+escapeHTML(x.id)+'">Mark returned</button>')+'</div>';
+  const action='<div class="loan-actions"><button type="button" class="btn light" data-print-loan="'+escapeHTML(x.id)+'">Print receipt</button> '+(isReturned?'':'<button type="button" class="btn light" data-renew-loan="'+escapeHTML(x.id)+'">Renew</button> <button type="button" class="btn light" data-copy-reminder="'+escapeHTML(x.id)+'">Copy reminder</button> <button type="button" class="btn light" data-return-loan="'+escapeHTML(x.id)+'">Mark returned</button>')+'</div>';
   return '<tr><td><b>'+escapeHTML(loanBookTitle(x))+'</b><br><small>'+escapeHTML(x.catalog_books?.call_number||'')+'</small></td><td>'+escapeHTML(x.borrower_name)+(x.borrower_reference?'<br><small>'+escapeHTML(x.borrower_reference)+'</small>':'')+'</td><td>'+escapeHTML(new Date(x.borrowed_at).toLocaleDateString())+'</td><td class="'+(isOverdue?'loan-overdue':'')+'">'+escapeHTML(x.due_date)+(dueLabel?'<br><small>'+escapeHTML(dueLabel)+'</small>':'')+'</td><td>'+status+'</td><td>'+action+'</td></tr>'
  }).join('');
  $('loanRows').innerHTML=rows||'<tr><td colspan="6">'+(loanRows.length?'No loans match your search or filter.':'No loan records yet. Record the first borrowing above.')+'</td></tr>';
+}
+
+async function renewLoan(id){
+ if(!canEdit()||!user){toast('Approved staff sign-in is required to renew loans.');return}
+ const loan=loanRows.find(x=>x.id===id);if(!loan||loan.returned_at){toast('This active loan could not be found. Refresh the register and try again.');return}
+ const suggested=new Date(loan.due_date+'T00:00:00');suggested.setDate(suggested.getDate()+14);
+ const defaultDate=localDateString(suggested);
+ const entered=prompt('Enter the new due date (YYYY-MM-DD). It must be later than the current due date:',defaultDate);
+ if(entered===null)return;
+ const newDate=entered.trim(),valid=/^\d{4}-\d{2}-\d{2}$/.test(newDate)&&!Number.isNaN(Date.parse(newDate+'T00:00:00Z'))&&new Date(newDate+'T00:00:00Z').toISOString().slice(0,10)===newDate;
+ if(!valid||newDate<=loan.due_date){toast('Enter a valid date later than the current due date.');return}
+ const {data,error}=await db.from('catalog_loans').update({due_date:newDate}).eq('id',id).is('returned_at',null).select('id').maybeSingle();
+ if(error){toast('Loan renewal failed: '+error.message);return}
+ if(!data){toast('This loan may already have been returned. Refresh the register.');await loadLoans();return}
+ toast('Loan renewed. The new due date is '+newDate+'.');await loadLoans();
 }
 
 async function copyLoanReminder(id){
@@ -422,6 +437,7 @@ $('loanForm').onsubmit=async e=>{
  $('loanForm').reset();const next=new Date();next.setDate(next.getDate()+14);$('loanDueDate').value=localDateString(next);toast('Borrowing recorded.');await loadLoans();await loadBooks();
 };
 $('loanRows').addEventListener('click',async e=>{
+ const renewBtn=e.target.closest('[data-renew-loan]');if(renewBtn){await renewLoan(renewBtn.getAttribute('data-renew-loan'));return}
  const reminderBtn=e.target.closest('[data-copy-reminder]');if(reminderBtn){await copyLoanReminder(reminderBtn.getAttribute('data-copy-reminder'));return}
  const printBtn=e.target.closest('[data-print-loan]');if(printBtn){printLoanReceipt(printBtn.getAttribute('data-print-loan'));return}
  const btn=e.target.closest('[data-return-loan]');if(!btn)return;
