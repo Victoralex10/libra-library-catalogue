@@ -346,10 +346,23 @@ function renderLoans(){
  const rows=filtered.map(x=>{
   const isReturned=!!x.returned_at,isOverdue=!isReturned&&x.due_date<today;
   const status=isReturned?'<span class="loan-returned">Returned</span>':isOverdue?'<span class="loan-overdue">Overdue</span>':'Active';
-  const action='<div class="loan-actions"><button type="button" class="btn light" data-print-loan="'+escapeHTML(x.id)+'">Print receipt</button> '+(isReturned?'':'<button type="button" class="btn light" data-return-loan="'+escapeHTML(x.id)+'">Mark returned</button>')+'</div>';
+  const action='<div class="loan-actions"><button type="button" class="btn light" data-print-loan="'+escapeHTML(x.id)+'">Print receipt</button> '+(isReturned?'':'<button type="button" class="btn light" data-copy-reminder="'+escapeHTML(x.id)+'">Copy reminder</button> <button type="button" class="btn light" data-return-loan="'+escapeHTML(x.id)+'">Mark returned</button>')+'</div>';
   return '<tr><td><b>'+escapeHTML(loanBookTitle(x))+'</b><br><small>'+escapeHTML(x.catalog_books?.call_number||'')+'</small></td><td>'+escapeHTML(x.borrower_name)+(x.borrower_reference?'<br><small>'+escapeHTML(x.borrower_reference)+'</small>':'')+'</td><td>'+escapeHTML(new Date(x.borrowed_at).toLocaleDateString())+'</td><td class="'+(isOverdue?'loan-overdue':'')+'">'+escapeHTML(x.due_date)+'</td><td>'+status+'</td><td>'+action+'</td></tr>'
  }).join('');
  $('loanRows').innerHTML=rows||'<tr><td colspan="6">'+(loanRows.length?'No loans match your search or filter.':'No loan records yet. Record the first borrowing above.')+'</td></tr>';
+}
+
+async function copyLoanReminder(id){
+ if(!canEdit()){toast('Staff permission is required to prepare borrower reminders.');return}
+ const loan=loanRows.find(x=>x.id===id);if(!loan||loan.returned_at){toast('This active loan could not be found. Refresh the register and try again.');return}
+ const due=new Date(loan.due_date+'T00:00:00').toLocaleDateString();
+ const overdue=loan.due_date<localDateString(new Date());
+ const message='Hello '+loan.borrower_name+', this is a reminder from the library about "'+loanBookTitle(loan)+'". It was due on '+due+'. '+(overdue?'Our records show it is overdue.':'Please return it by the due date.')+' Kindly contact the library if you have already returned the book. Thank you.';
+ try{
+  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(message)}
+  else{const field=document.createElement('textarea');field.value=message;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Copy unavailable')}
+  toast('Reminder copied. Paste it into your preferred messaging app after checking the details.');
+ }catch(e){toast('Could not copy automatically. Check browser clipboard permissions and try again.')}
 }
 
 function printLoanReceipt(id){
@@ -405,6 +418,7 @@ $('loanForm').onsubmit=async e=>{
  $('loanForm').reset();const next=new Date();next.setDate(next.getDate()+14);$('loanDueDate').value=localDateString(next);toast('Borrowing recorded.');await loadLoans();await loadBooks();
 };
 $('loanRows').addEventListener('click',async e=>{
+ const reminderBtn=e.target.closest('[data-copy-reminder]');if(reminderBtn){await copyLoanReminder(reminderBtn.getAttribute('data-copy-reminder'));return}
  const printBtn=e.target.closest('[data-print-loan]');if(printBtn){printLoanReceipt(printBtn.getAttribute('data-print-loan'));return}
  const btn=e.target.closest('[data-return-loan]');if(!btn)return;
  if(!canEdit()||!user)return;
