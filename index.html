@@ -241,7 +241,7 @@ tr:hover td{background:#7b8fff0b}
 <div class="field full"><label for="loanNotes">Staff notes (optional)</label><input id="loanNotes" maxlength="1000" placeholder="Condition or other relevant note"></div>
 <div class="modalactions full"><button class="btn primary" type="submit" id="createLoanBtn">Record borrowing</button></div></form>
 <p class="loan-note">LIBRA records the borrower's name and optional library reference only. Avoid entering sensitive personal details in notes.</p>
-<h3 class="loan-section-title">Loan register</h3><div class="loan-tools"><input id="loanSearch" type="search" placeholder="Search borrower, book or library ID…" aria-label="Search loan records"><select id="loanStatusFilter" aria-label="Filter loan status"><option value="all">All records</option><option value="active">Active loans</option><option value="overdue">Overdue loans</option><option value="returned">Returned loans</option></select><button class="btn light" type="button" id="exportLoansBtn">⇩ Export loan CSV</button></div><div class="loan-table-wrap"><table class="loan-list"><thead><tr><th>Book</th><th>Borrower</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody id="loanRows"><tr><td colspan="6">Open this panel to load loan records.</td></tr></tbody></table></div>
+<h3 class="loan-section-title">Loan register</h3><div class="loan-tools"><input id="loanSearch" type="search" placeholder="Search borrower, book or library ID…" aria-label="Search loan records"><select id="loanStatusFilter" aria-label="Filter loan status"><option value="all">All records</option><option value="active">Active loans</option><option value="overdue">Overdue loans</option><option value="due-soon">Due within 3 days</option><option value="returned">Returned loans</option></select><button class="btn light" type="button" id="exportLoansBtn">⇩ Export loan CSV</button></div><div class="loan-table-wrap"><table class="loan-list"><thead><tr><th>Book</th><th>Borrower</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody id="loanRows"><tr><td colspan="6">Open this panel to load loan records.</td></tr></tbody></table></div>
 <div class="modalactions"><button class="btn light" type="button" id="refreshLoansBtn">↻ Refresh loans</button><button class="btn light" type="button" id="closeLoanManagerBottom">Close</button></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -328,6 +328,7 @@ async function loadLoans(){
  if(error){toast('Could not load loans: '+error.message);return}
  loanRows=data||[];renderLoans();
 }
+function loanDaysUntilDue(loan,today=localDateString(new Date())){return Math.round((Date.parse(loan.due_date+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000)}
 function renderLoans(){
  const active=loanRows.filter(x=>!x.returned_at),returned=loanRows.filter(x=>x.returned_at),today=localDateString(new Date()),overdue=active.filter(x=>x.due_date<today);
  $('loanActiveCount').textContent=active.length;$('loanOverdueCount').textContent=overdue.length;$('loanReturnedCount').textContent=returned.length;
@@ -338,16 +339,18 @@ function renderLoans(){
  $('loanBook').innerHTML='<option value="">Choose a book</option>'+options.map(x=>'<option value="'+escapeHTML(x.book.id)+'" '+(x.available<1?'disabled':'')+'>'+escapeHTML(x.book.title)+' · '+x.available+' of '+x.book.copies+' available</option>').join('');
  const query=($('loanSearch')?.value||'').trim().toLowerCase(),filter=$('loanStatusFilter')?.value||'all';
  const filtered=loanRows.filter(x=>{
-  const isReturned=!!x.returned_at,isOverdue=!isReturned&&x.due_date<today;
-  const matchesStatus=filter==='all'||(filter==='returned'&&isReturned)||(filter==='overdue'&&isOverdue)||(filter==='active'&&!isReturned);
+  const isReturned=!!x.returned_at,isOverdue=!isReturned&&x.due_date<today,daysUntil=loanDaysUntilDue(x,today);
+  const dueSoon=!isReturned&&!isOverdue&&daysUntil<=3;
+  const matchesStatus=filter==='all'||(filter==='returned'&&isReturned)||(filter==='overdue'&&isOverdue)||(filter==='due-soon'&&dueSoon)||(filter==='active'&&!isReturned);
   const haystack=[loanBookTitle(x),x.borrower_name,x.borrower_reference,x.catalog_books?.call_number].join(' ').toLowerCase();
   return matchesStatus&&(!query||haystack.includes(query));
  });
  const rows=filtered.map(x=>{
-  const isReturned=!!x.returned_at,isOverdue=!isReturned&&x.due_date<today;
-  const status=isReturned?'<span class="loan-returned">Returned</span>':isOverdue?'<span class="loan-overdue">Overdue</span>':'Active';
+  const isReturned=!!x.returned_at,isOverdue=!isReturned&&x.due_date<today,daysUntil=loanDaysUntilDue(x,today);
+  const dueLabel=isOverdue?Math.abs(daysUntil)+' day(s) overdue':!isReturned&&daysUntil===0?'Due today':!isReturned&&daysUntil>0&&daysUntil<=3?'Due in '+daysUntil+' day(s)':'';
+  const status=isReturned?'<span class="loan-returned">Returned</span>':isOverdue?'<span class="loan-overdue">Overdue</span>':daysUntil>=0&&daysUntil<=3?'<span style="color:#b54708;font-weight:700">Due soon</span>':'Active';
   const action='<div class="loan-actions"><button type="button" class="btn light" data-print-loan="'+escapeHTML(x.id)+'">Print receipt</button> '+(isReturned?'':'<button type="button" class="btn light" data-copy-reminder="'+escapeHTML(x.id)+'">Copy reminder</button> <button type="button" class="btn light" data-return-loan="'+escapeHTML(x.id)+'">Mark returned</button>')+'</div>';
-  return '<tr><td><b>'+escapeHTML(loanBookTitle(x))+'</b><br><small>'+escapeHTML(x.catalog_books?.call_number||'')+'</small></td><td>'+escapeHTML(x.borrower_name)+(x.borrower_reference?'<br><small>'+escapeHTML(x.borrower_reference)+'</small>':'')+'</td><td>'+escapeHTML(new Date(x.borrowed_at).toLocaleDateString())+'</td><td class="'+(isOverdue?'loan-overdue':'')+'">'+escapeHTML(x.due_date)+'</td><td>'+status+'</td><td>'+action+'</td></tr>'
+  return '<tr><td><b>'+escapeHTML(loanBookTitle(x))+'</b><br><small>'+escapeHTML(x.catalog_books?.call_number||'')+'</small></td><td>'+escapeHTML(x.borrower_name)+(x.borrower_reference?'<br><small>'+escapeHTML(x.borrower_reference)+'</small>':'')+'</td><td>'+escapeHTML(new Date(x.borrowed_at).toLocaleDateString())+'</td><td class="'+(isOverdue?'loan-overdue':'')+'">'+escapeHTML(x.due_date)+(dueLabel?'<br><small>'+escapeHTML(dueLabel)+'</small>':'')+'</td><td>'+status+'</td><td>'+action+'</td></tr>'
  }).join('');
  $('loanRows').innerHTML=rows||'<tr><td colspan="6">'+(loanRows.length?'No loans match your search or filter.':'No loan records yet. Record the first borrowing above.')+'</td></tr>';
 }
@@ -380,8 +383,9 @@ function exportLoanRegister(){
  if(!canEdit()){toast('Staff permission is required to export loan records.');return}
  const today=localDateString(new Date()),query=($('loanSearch').value||'').trim().toLowerCase(),filter=$('loanStatusFilter').value||'all';
  const selected=loanRows.filter(x=>{
-  const returned=!!x.returned_at,overdue=!returned&&x.due_date<today;
-  const statusMatch=filter==='all'||(filter==='returned'&&returned)||(filter==='overdue'&&overdue)||(filter==='active'&&!returned);
+  const returned=!!x.returned_at,overdue=!returned&&x.due_date<today,daysUntil=loanDaysUntilDue(x,today);
+  const dueSoon=!returned&&!overdue&&daysUntil<=3;
+  const statusMatch=filter==='all'||(filter==='returned'&&returned)||(filter==='overdue'&&overdue)||(filter==='due-soon'&&dueSoon)||(filter==='active'&&!returned);
   const searchText=[loanBookTitle(x),x.borrower_name,x.borrower_reference,x.catalog_books?.call_number].join(' ').toLowerCase();
   return statusMatch&&(!query||searchText.includes(query));
  });
